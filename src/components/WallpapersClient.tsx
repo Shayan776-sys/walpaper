@@ -279,6 +279,24 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
       <div className="sticky top-16 z-30 bg-[#f0eeff]/90 dark:bg-navy/90 backdrop-blur-md border-b border-indigo-100 dark:border-white/5 shadow-sm shadow-indigo-100/40 dark:shadow-none">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
           <div className="flex items-center gap-3">
+            {/* Dropdowns — left-pinned, always visible */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <DropdownSelect
+                options={SOURCE_OPTIONS}
+                value={source}
+                onChange={setSource}
+                label="Source"
+              />
+              <DropdownSelect
+                options={ORIENTATION_OPTIONS}
+                value={orientation}
+                onChange={setOrientation}
+                label="Type"
+              />
+            </div>
+
+            <div className="w-px h-5 bg-indigo-200 dark:bg-white/10 flex-shrink-0" />
+
             {/* Category pills — horizontal scroll */}
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0">
               {CATEGORIES.map(({ id, label, icon }) => {
@@ -298,22 +316,6 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
                   </button>
                 );
               })}
-            </div>
-
-            {/* Dropdowns */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <DropdownSelect
-                options={SOURCE_OPTIONS}
-                value={source}
-                onChange={setSource}
-                label="Source"
-              />
-              <DropdownSelect
-                options={ORIENTATION_OPTIONS}
-                value={orientation}
-                onChange={setOrientation}
-                label="Type"
-              />
             </div>
           </div>
         </div>

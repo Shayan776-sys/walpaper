@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "./ThemeProvider";
 
@@ -9,10 +11,12 @@ interface NavbarProps {
   onSearchChange: (val: string) => void;
   onSearchSubmit: (e: React.FormEvent) => void;
   onSearchClear: () => void;
+  searchPlaceholder?: string;
 }
 
-export default function Navbar({ searchInput, onSearchChange, onSearchSubmit, onSearchClear }: NavbarProps) {
+export default function Navbar({ searchInput, onSearchChange, onSearchSubmit, onSearchClear, searchPlaceholder = "Search wallpapers..." }: NavbarProps) {
   const { theme, toggle } = useTheme();
+  const pathname = usePathname();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const handleClear = () => {
@@ -24,11 +28,35 @@ export default function Navbar({ searchInput, onSearchChange, onSearchSubmit, on
     <nav className="sticky top-0 z-50 border-b border-indigo-100 dark:border-white/5 bg-white/80 dark:bg-navy/80 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">
-          {/* Logo */}
-          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="flex-shrink-0">
-            <span className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent select-none">
-              WallVerse
-            </span>
+          {/* Logo + nav tabs */}
+          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-4 flex-shrink-0">
+            <Link href="/">
+              <span className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent select-none">
+                WallVerse
+              </span>
+            </Link>
+            <div className="hidden sm:flex items-center gap-1 bg-indigo-50 dark:bg-white/5 rounded-full p-1 border border-indigo-100 dark:border-white/10">
+              <Link
+                href="/"
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium transition-all ${
+                  pathname === "/"
+                    ? "bg-white dark:bg-card text-primary shadow-sm"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                }`}
+              >
+                <ImageIcon /> Wallpapers
+              </Link>
+              <Link
+                href="/videos"
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium transition-all ${
+                  pathname === "/videos"
+                    ? "bg-white dark:bg-card text-primary shadow-sm"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                }`}
+              >
+                <VideoIcon /> Videos
+              </Link>
+            </div>
           </motion.div>
 
           {/* Desktop search */}
@@ -38,7 +66,7 @@ export default function Navbar({ searchInput, onSearchChange, onSearchSubmit, on
                 type="text"
                 value={searchInput}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search wallpapers..."
+                placeholder={searchPlaceholder}
                 className="w-full pl-4 pr-20 py-2.5 rounded-full bg-indigo-50 dark:bg-card border border-indigo-100 dark:border-white/10 text-gray-900 dark:text-white placeholder-indigo-300 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-sm"
               />
               {/* Clear button */}
@@ -101,7 +129,7 @@ export default function Navbar({ searchInput, onSearchChange, onSearchSubmit, on
                 type="text"
                 value={searchInput}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search wallpapers..."
+                placeholder={searchPlaceholder}
                 autoFocus
                 className="w-full pl-4 pr-20 py-2.5 rounded-full bg-indigo-50 dark:bg-card border border-indigo-100 dark:border-white/10 text-gray-900 dark:text-white placeholder-indigo-300 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
               />
@@ -149,6 +177,23 @@ function SunIcon() {
       <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
       <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
       <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+    </svg>
+  );
+}
+
+function ImageIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" />
+      <polyline points="21 15 16 10 5 21" />
+    </svg>
+  );
+}
+
+function VideoIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" />
     </svg>
   );
 }

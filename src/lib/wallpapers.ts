@@ -134,7 +134,8 @@ const EMPTY = { photos: [] as WallpaperPhoto[], total: 0, hasMore: false } as co
 // ─── Source fetchers ──────────────────────────────────────────────────────────
 
 async function _fetchPexels(query: string, page: number, perPage: number, orientation: string) {
-  const apiKey = process.env.PEXELS_API_KEY!;
+  const apiKey = process.env.PEXELS_API_KEY;
+  if (!apiKey) return EMPTY;
   const orientParam = orientation !== "all" ? `&orientation=${orientation}` : "";
   const res = await fetch(
     `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&page=${page}&per_page=${perPage}${orientParam}`,
@@ -150,7 +151,8 @@ async function _fetchPexels(query: string, page: number, perPage: number, orient
 }
 
 async function _fetchUnsplash(query: string, page: number, perPage: number, orientation: string) {
-  const accessKey = process.env.UNSPLASH_ACCESS_KEY!;
+  const accessKey = process.env.UNSPLASH_ACCESS_KEY;
+  if (!accessKey) return EMPTY;
   const orientParam = orientation !== "all" ? `&orientation=${orientation}` : "";
   const res = await fetch(
     `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&page=${page}&per_page=${perPage}${orientParam}`,
