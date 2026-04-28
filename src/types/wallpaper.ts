@@ -4,12 +4,14 @@ export interface WallpaperUrls {
   medium: string;
   small: string;
   thumb: string;
-  desktop: string; // 1920×1080 optimized
+  desktop: string;
 }
+
+export type WallpaperSource = "pexels" | "unsplash" | "wallhaven" | "openverse";
 
 export interface WallpaperPhoto {
   id: string;
-  source: "pexels" | "unsplash";
+  source: WallpaperSource;
   width: number;
   height: number;
   photographerName: string;
@@ -25,14 +27,22 @@ export interface WallpaperResponse {
   totalResults: number;
   hasMore: boolean;
   page: number;
-  pexelsHasMore: boolean;
-  unsplashHasMore: boolean;
+  hasMorePerSource: Partial<Record<WallpaperSource, boolean>>;
 }
 
-export type SourceFilter = "all" | "pexels" | "unsplash";
+export type SourceFilter = "all" | WallpaperSource;
 export type OrientationFilter = "all" | "landscape" | "portrait";
 
-export const SOURCE_LABELS: Record<"pexels" | "unsplash", string> = {
+export const SOURCE_LABELS: Record<WallpaperSource, string> = {
   pexels: "Vivid",
   unsplash: "Artisan",
+  wallhaven: "HQ Walls",
+  openverse: "Commons",
+};
+
+export const SOURCE_COLORS: Record<WallpaperSource, string> = {
+  pexels: "bg-violet-500/40 border-violet-500/30",
+  unsplash: "bg-emerald-500/40 border-emerald-500/30",
+  wallhaven: "bg-orange-500/40 border-orange-500/30",
+  openverse: "bg-teal-500/40 border-teal-500/30",
 };

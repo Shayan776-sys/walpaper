@@ -54,6 +54,14 @@
   background: linear-gradient(to bottom, #4f46e5, #7c3aed);
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 html {
   scroll-behavior: smooth;
 }

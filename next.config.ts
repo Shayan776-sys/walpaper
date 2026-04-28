@@ -3,16 +3,19 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.pexels.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-        pathname: "/**",
-      },
+      { protocol: "https", hostname: "images.pexels.com",     pathname: "/**" },
+      { protocol: "https", hostname: "images.unsplash.com",   pathname: "/**" },
+      { protocol: "https", hostname: "w.wallhaven.cc",        pathname: "/**" },
+      { protocol: "https", hostname: "th.wallhaven.cc",       pathname: "/**" },
+      // Wikimedia (Openverse partner)
+      { protocol: "https", hostname: "upload.wikimedia.org",  pathname: "/**" },
+      { protocol: "https", hostname: "*.wikimedia.org",       pathname: "/**" },
+      // Flickr (Openverse partner) — live.staticflickr.com, farm*.staticflickr.com, etc.
+      { protocol: "https", hostname: "*.staticflickr.com",    pathname: "/**" },
+      { protocol: "https", hostname: "live.staticflickr.com", pathname: "/**" },
+      // Other common Openverse CDN sources
+      { protocol: "https", hostname: "images.rawpixel.com",   pathname: "/**" },
+      { protocol: "https", hostname: "burst.shopifycdn.com",  pathname: "/**" },
     ],
   },
 };

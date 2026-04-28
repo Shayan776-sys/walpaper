@@ -3,7 +3,7 @@
 import { useState, memo } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { WallpaperPhoto, SOURCE_LABELS } from "@/types/wallpaper";
+import { WallpaperPhoto, SOURCE_LABELS, SOURCE_COLORS } from "@/types/wallpaper";
 
 interface WallpaperCardProps {
   photo: WallpaperPhoto;
@@ -31,6 +31,8 @@ function WallpaperCard({ photo, onClick }: WallpaperCardProps) {
     }
   };
 
+  const imgClass = `w-full h-auto object-cover transition-transform duration-500 group-hover:scale-105 ${imageLoaded ? "opacity-100" : "opacity-0"}`;
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -40,21 +42,36 @@ function WallpaperCard({ photo, onClick }: WallpaperCardProps) {
       onClick={() => onClick(photo)}
       style={{ backgroundColor: photo.avgColor }}
     >
-      {/* Image — use small for fast card loads, large only in modal */}
-      <Image
-        src={photo.urls.small}
-        alt={photo.alt}
-        width={photo.width}
-        height={photo.height}
-        loading="lazy"
-        className={`w-full h-auto object-cover transition-transform duration-500 group-hover:scale-105 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
-        onLoad={() => setImageLoaded(true)}
-        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-      />
+      {/* Openverse images come from unpredictable external CDNs (Flickr, Wikimedia, etc.)
+          Using a plain <img> avoids Next.js hostname-allowlist errors for those sources. */}
+      {photo.source === "openverse" ? (
+        <img
+          src={photo.urls.small}
+          alt={photo.alt}
+          loading="lazy"
+          className={imgClass}
+          onLoad={() => setImageLoaded(true)}
+          style={{ width: "100%", height: "auto", display: "block" }}
+        />
+      ) : (
+        <Image
+          src={photo.urls.small}
+          alt={photo.alt}
+          width={photo.width}
+          height={photo.height}
+          loading="lazy"
+          className={imgClass}
+          onLoad={() => setImageLoaded(true)}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+        />
+      )}
 
-      {/* Placeholder while loading */}
+      {/* Colour-matched shimmer while image loads */}
       {!imageLoaded && (
-        <div className="absolute inset-0 animate-pulse" style={{ backgroundColor: photo.avgColor, opacity: 0.7 }} />
+        <div
+          className="absolute inset-0 animate-pulse"
+          style={{ backgroundColor: photo.avgColor, opacity: 0.7 }}
+        />
       )}
 
       {/* Hover overlay */}
@@ -88,7 +105,7 @@ function WallpaperCard({ photo, onClick }: WallpaperCardProps) {
           <span className="px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white text-xs font-medium">
             {photo.width >= 3840 ? "4K" : photo.width >= 1920 ? "FHD" : "HD"}
           </span>
-          <span className={`px-2 py-0.5 rounded-full backdrop-blur-md border text-white text-xs font-medium ${photo.source === "unsplash" ? "bg-secondary/40 border-secondary/30" : "bg-violet-500/40 border-violet-500/30"}`}>
+          <span className={`px-2 py-0.5 rounded-full backdrop-blur-md border text-white text-xs font-medium ${SOURCE_COLORS[photo.source]}`}>
             {SOURCE_LABELS[photo.source]}
           </span>
         </div>

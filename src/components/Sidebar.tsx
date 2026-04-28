@@ -18,16 +18,18 @@ const CATEGORIES = [
   { id: "animals", label: "Animals", icon: "🐾" },
 ];
 
-const SOURCES: { value: SourceFilter; label: string; sub: string; color: string }[] = [
-  { value: "all", label: "All Sources", sub: "Vivid + Artisan", color: "bg-primary" },
-  { value: "pexels", label: SOURCE_LABELS.pexels, sub: "Vivid Collection", color: "bg-violet-500" },
-  { value: "unsplash", label: SOURCE_LABELS.unsplash, sub: "Artisan Collection", color: "bg-secondary" },
+const SOURCES: { value: SourceFilter; label: string; sub: string; dot: string }[] = [
+  { value: "all",        label: "All Sources",           sub: "All Collections",    dot: "bg-primary" },
+  { value: "pexels",     label: SOURCE_LABELS.pexels,    sub: "Vivid Collection",   dot: "bg-violet-500" },
+  { value: "unsplash",   label: SOURCE_LABELS.unsplash,  sub: "Artisan Collection", dot: "bg-emerald-500" },
+  { value: "wallhaven",  label: SOURCE_LABELS.wallhaven, sub: "Wallhaven HD",       dot: "bg-orange-500" },
+  { value: "openverse",  label: SOURCE_LABELS.openverse, sub: "Open Commons",       dot: "bg-teal-500" },
 ];
 
 const ORIENTATIONS: { value: OrientationFilter; label: string; icon: string; desc: string }[] = [
   { value: "landscape", label: "Desktop", icon: "🖥️", desc: "16:9 widescreen" },
-  { value: "portrait", label: "Mobile", icon: "📱", desc: "9:16 vertical" },
-  { value: "all", label: "All", icon: "⊞", desc: "Any aspect ratio" },
+  { value: "portrait",  label: "Mobile",  icon: "📱", desc: "9:16 vertical" },
+  { value: "all",       label: "All",     icon: "⊞", desc: "Any aspect ratio" },
 ];
 
 interface SidebarProps {
@@ -40,66 +42,58 @@ interface SidebarProps {
 }
 
 export default function Sidebar({
-  activeCategory,
-  onCategoryClick,
-  source,
-  onSourceChange,
-  orientation,
-  onOrientationChange,
+  activeCategory, onCategoryClick,
+  source, onSourceChange,
+  orientation, onOrientationChange,
 }: SidebarProps) {
   return (
     <div className="flex flex-col gap-6">
+
       {/* Source */}
       <section>
         <h3 className="text-xs font-semibold uppercase tracking-widest text-indigo-400 dark:text-slate-400 mb-3 px-1">
           Source
         </h3>
-        <div className="flex flex-col gap-1.5">
-          {SOURCES.map(({ value, label, sub, color }) => {
+        <div className="flex flex-col gap-1">
+          {SOURCES.map(({ value, label, sub, dot }) => {
             const active = source === value;
             return (
               <motion.button
                 key={value}
-                whileHover={{ x: 3 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ x: 3 }} whileTap={{ scale: 0.97 }}
                 onClick={() => onSourceChange(value)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all w-full ${
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-all w-full ${
                   active
                     ? "bg-primary/15 border border-primary/30 text-primary"
                     : "hover:bg-indigo-50 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300 border border-transparent"
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full flex-shrink-0 ${active ? color : "bg-slate-300 dark:bg-slate-600"}`} />
+                <span className={`w-2 h-2 rounded-full flex-shrink-0 ${active ? dot : "bg-slate-300 dark:bg-slate-600"}`} />
                 <div className="min-w-0">
                   <p className="font-semibold text-sm leading-none mb-0.5">{label}</p>
                   <p className="text-xs text-slate-400 truncate">{sub}</p>
                 </div>
-                {active && (
-                  <span className="ml-auto">
-                    <CheckIcon />
-                  </span>
-                )}
+                {active && <span className="ml-auto"><CheckIcon /></span>}
               </motion.button>
             );
           })}
         </div>
       </section>
 
-      {/* Type / Orientation */}
+      {/* Orientation / Type */}
       <section>
         <h3 className="text-xs font-semibold uppercase tracking-widest text-indigo-400 dark:text-slate-400 mb-3 px-1">
           Type
         </h3>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
           {ORIENTATIONS.map(({ value, label, icon, desc }) => {
             const active = orientation === value;
             return (
               <motion.button
                 key={value}
-                whileHover={{ x: 3 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ x: 3 }} whileTap={{ scale: 0.97 }}
                 onClick={() => onOrientationChange(value)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all w-full ${
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-all w-full ${
                   active
                     ? "bg-secondary/10 border border-secondary/30 text-secondary"
                     : "hover:bg-indigo-50 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300 border border-transparent"
@@ -110,18 +104,13 @@ export default function Sidebar({
                   <p className="font-semibold text-sm leading-none mb-0.5">{label}</p>
                   <p className="text-xs text-slate-400">{desc}</p>
                 </div>
-                {active && (
-                  <span className="ml-auto text-secondary">
-                    <CheckIcon />
-                  </span>
-                )}
+                {active && <span className="ml-auto text-secondary"><CheckIcon /></span>}
               </motion.button>
             );
           })}
         </div>
       </section>
 
-      {/* Divider */}
       <div className="h-px bg-indigo-100 dark:bg-white/5" />
 
       {/* Categories */}
@@ -135,8 +124,7 @@ export default function Sidebar({
             return (
               <motion.button
                 key={id}
-                whileHover={{ x: 3 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ x: 3 }} whileTap={{ scale: 0.97 }}
                 onClick={() => onCategoryClick(id)}
                 className={`flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-all w-full text-sm ${
                   active
@@ -146,11 +134,7 @@ export default function Sidebar({
               >
                 <span className="w-5 text-center">{icon}</span>
                 <span>{label}</span>
-                {active && (
-                  <span className="ml-auto">
-                    <CheckIcon />
-                  </span>
-                )}
+                {active && <span className="ml-auto"><CheckIcon /></span>}
               </motion.button>
             );
           })}
