@@ -1,0 +1,215 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import { motion } from "framer-motion";
+import { WallpaperPhoto, WallpaperUrls, SOURCE_LABELS } from "@/types/wallpaper";
+
+interface WallpaperModalProps {
+  photo: WallpaperPhoto;
+  onClose: () => void;
+}
+
+interface DownloadOption {
+  label: string;
+  urlKey: keyof WallpaperUrls;
+  size: string;
+}
+
+const SIZE_OPTIONS: DownloadOption[] = [
+  { label: "Original", urlKey: "original", size: "Full res" },
+  { label: "Large", urlKey: "large", size: "~1920px" },
+  { label: "Medium", urlKey: "medium", size: "~1080px" },
+  { label: "Small", urlKey: "small", size: "~400px" },
+];
+
+export default function WallpaperModal({ photo, onClose }: WallpaperModalProps) {
+  const [downloading, setDownloading] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+
+  const triggerDownload = (imageUrl: string, label: string) => {
+    const apiUrl = `/api/download?url=${encodeURIComponent(imageUrl)}&filename=wallverse-${photo.id}-${label.toLowerCase()}.jpg`;
+    const link = document.createElement("a");
+    link.href = apiUrl;
+    link.download = `wallverse-${photo.id}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDownload = (urlKey: keyof WallpaperUrls, label: string) => {
+    if (downloading) return;
+    setDownloading(label);
+    triggerDownload(photo.urls[urlKey], label);
+    setTimeout(() => setDownloading(null), 1500);
+  };
+
+  const sourceName = photo.source === "unsplash" ? SOURCE_LABELS.unsplash : SOURCE_LABELS.pexels;
+  const sourceBadgeColor =
+    photo.source === "unsplash"
+      ? "bg-secondary/30 border-secondary/40 text-secondary"
+      : "bg-violet-500/30 border-violet-500/40 text-violet-300";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div className="absolute inset-0 bg-black/85 backdrop-blur-md" />
+
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0, y: 20 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        exit={{ scale: 0.9, opacity: 0, y: 20 }}
+        transition={{ type: "spring", damping: 25, stiffness: 300 }}
+        className="relative z-10 w-full max-w-5xl max-h-[90vh] rounded-3xl overflow-hidden bg-white dark:bg-card border border-slate-200/50 dark:border-white/10 shadow-2xl flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-black/60 transition-colors"
+          aria-label="Close"
+        >
+          <CloseIcon />
+        </button>
+
+        {/* Top-left badges */}
+        <div className="absolute top-4 left-4 z-20 flex gap-2">
+          <span className="px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white text-xs font-semibold">
+            {photo.width} × {photo.height}
+          </span>
+          <span className={`px-3 py-1 rounded-full backdrop-blur-md border text-xs font-semibold ${sourceBadgeColor}`}>
+            {sourceName}
+          </span>
+        </div>
+
+        {/* Image */}
+        <div
+          className="relative flex-shrink-0 overflow-hidden bg-black flex items-center justify-center"
+          style={{ maxHeight: "58vh" }}
+        >
+          <Image
+            src={photo.urls.large}
+            alt={photo.alt}
+            width={photo.width}
+            height={photo.height}
+            className="w-full h-auto object-contain"
+            style={{ maxHeight: "58vh" }}
+            priority
+          />
+        </div>
+
+        {/* Info & Download */}
+        <div className="p-5 bg-white dark:bg-card border-t border-slate-100 dark:border-white/5 overflow-y-auto">
+          {/* Photographer row */}
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <p className="text-slate-400 text-xs uppercase tracking-wider mb-1">Photographer</p>
+              <a
+                href={photo.photographerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-gray-900 dark:text-white font-bold text-lg hover:text-primary transition-colors"
+              >
+                {photo.photographerName}
+              </a>
+            </div>
+            <div className="flex items-center gap-2">
+              <div
+                className="w-8 h-8 rounded-full border-2 border-slate-200 dark:border-white/20 flex-shrink-0"
+                style={{ backgroundColor: photo.avgColor }}
+                title={photo.avgColor}
+              />
+              <span className="text-slate-400 text-xs font-mono hidden sm:block">{photo.avgColor}</span>
+            </div>
+          </div>
+
+          {/* Desktop download — prominent */}
+          <motion.button
+            whileHover={{ scale: 1.02, boxShadow: "0 0 24px rgba(99,102,241,0.35)" }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => handleDownload("desktop", "Desktop")}
+            disabled={!!downloading}
+            className={`w-full flex items-center justify-center gap-3 px-5 py-3.5 rounded-2xl font-bold text-base mb-4 transition-all disabled:cursor-wait ${
+              downloading === "Desktop"
+                ? "bg-primary/20 border border-primary/50 text-primary"
+                : "bg-gradient-to-r from-primary to-violet-500 text-white shadow-lg shadow-primary/25 hover:from-primary-hover hover:to-violet-600"
+            }`}
+          >
+            {downloading === "Desktop" ? (
+              <><SpinnerIcon /> Saving Desktop Wallpaper…</>
+            ) : (
+              <><MonitorIcon /> Download Desktop Wallpaper (1920 × 1080)</>
+            )}
+          </motion.button>
+
+          {/* Other sizes */}
+          <div>
+            <p className="text-slate-400 text-xs uppercase tracking-wider mb-2">Other Sizes</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {SIZE_OPTIONS.map(({ label, urlKey, size }) => (
+                <motion.button
+                  key={label}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => handleDownload(urlKey, label)}
+                  disabled={!!downloading}
+                  className={`flex flex-col items-center gap-1 px-3 py-2.5 rounded-xl border font-medium text-sm transition-all disabled:cursor-wait ${
+                    downloading === label
+                      ? "bg-primary/20 border-primary/50 text-primary"
+                      : "bg-slate-100 dark:bg-navy hover:bg-primary/10 border-slate-200 dark:border-white/10 hover:border-primary/50 text-gray-700 dark:text-slate-300"
+                  }`}
+                >
+                  <span>{downloading === label ? "⏳" : "⬇"}</span>
+                  <span>{downloading === label ? "Saving…" : label}</span>
+                  <span className="text-xs text-slate-400">{size}</span>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
+}
+
+function MonitorIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+      <line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+  );
+}
+
+function SpinnerIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="animate-spin">
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+  );
+}
