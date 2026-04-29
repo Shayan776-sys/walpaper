@@ -21,9 +21,9 @@ function WallpaperGrid({ photos, onPhotoClick }: WallpaperGridProps) {
   }
 
   return (
-    <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4">
+    <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-1">
       {photos.map((photo, index) => (
-        <div key={`${photo.id}-${index}`} className="break-inside-avoid mb-4">
+        <div key={`${photo.id}-${index}`} className="break-inside-avoid mb-1">
           <WallpaperCard photo={photo} onClick={onPhotoClick} />
         </div>
       ))}

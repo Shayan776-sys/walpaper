@@ -7,6 +7,7 @@ import Navbar from "@/components/Navbar";
 import WallpaperGrid from "@/components/WallpaperGrid";
 import WallpaperModal from "@/components/WallpaperModal";
 import SkeletonGrid from "@/components/SkeletonGrid";
+import WallpaperFilterPanel, { WallpaperFilters } from "@/components/WallpaperFilterPanel";
 import {
   WallpaperPhoto, WallpaperResponse,
   SourceFilter, OrientationFilter, WallpaperSource,
@@ -26,35 +27,58 @@ function makeHasMore(val = true): Record<string, boolean> {
   return Object.fromEntries(ALL_SOURCES.map((s) => [s, val]));
 }
 
-const QUERY_MAP: Record<string, string> = {
-  wallpaper:    "wallpaper HD desktop",
-  nature:       "nature landscape scenery",
-  cars:         "cars automotive sports car",
-  anime:        "anime digital art illustration",
-  technology:   "technology digital futuristic",
-  space:        "space galaxy cosmos stars nebula",
-  architecture: "architecture building cityscape",
-  abstract:     "abstract art colorful digital",
-  mountains:    "mountains peak landscape scenic",
-  ocean:        "ocean sea beach waves",
-  city:         "city skyline urban night",
-  animals:      "animals wildlife nature",
+
+function pexThumb(id: number) {
+  return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=60&h=60&dpr=1`;
+}
+
+const CATEGORY_GRADIENTS: Record<string, string> = {
+  "hd-background": "from-violet-500 to-purple-600",
+  "desktop":       "from-sky-400 to-blue-500",
+  "nature":        "from-green-400 to-emerald-600",
+  "cute":          "from-pink-300 to-rose-500",
+  "4k":            "from-amber-400 to-orange-500",
+  "beautiful":     "from-yellow-300 to-amber-500",
+  "abstract":      "from-fuchsia-400 to-pink-600",
+  "background":    "from-indigo-400 to-blue-600",
+  "wall":          "from-stone-400 to-gray-500",
+  "blur":          "from-cyan-300 to-sky-500",
+  "texture":       "from-amber-300 to-yellow-500",
+  "dark":          "from-gray-700 to-gray-900",
+  "design":        "from-orange-400 to-red-500",
+  "space":         "from-indigo-700 to-purple-900",
+  "cars":          "from-red-500 to-orange-600",
+  "mountains":     "from-teal-400 to-cyan-600",
+  "ocean":         "from-blue-400 to-cyan-500",
+  "city":          "from-slate-500 to-gray-700",
+  "anime":         "from-purple-400 to-pink-500",
+  "animals":       "from-lime-400 to-green-600",
 };
 
 const CATEGORIES = [
-  { id: "wallpaper",    label: "Trending",      icon: "🔥" },
-  { id: "nature",       label: "Nature",         icon: "🌿" },
-  { id: "cars",         label: "Cars",           icon: "🚗" },
-  { id: "anime",        label: "Anime",          icon: "🎌" },
-  { id: "technology",   label: "Tech",           icon: "💻" },
-  { id: "space",        label: "Space",          icon: "🚀" },
-  { id: "architecture", label: "Architecture",   icon: "🏛️" },
-  { id: "abstract",     label: "Abstract",       icon: "🎨" },
-  { id: "mountains",    label: "Mountains",      icon: "⛰️" },
-  { id: "ocean",        label: "Ocean",          icon: "🌊" },
-  { id: "city",         label: "City",           icon: "🏙️" },
-  { id: "animals",      label: "Animals",        icon: "🐾" },
+  { id: "hd-background",  label: "Hd Background",      count: "573.4K", query: "hd background wallpaper",           thumb: pexThumb(1540877)  },
+  { id: "desktop",        label: "Desktop Backgrounds", count: "585.7K", query: "desktop background scenery",        thumb: pexThumb(1366919)  },
+  { id: "nature",         label: "Nature",              count: "1.7M",   query: "nature landscape scenery",          thumb: pexThumb(572778)   },
+  { id: "cute",           label: "Cute Backgrounds",    count: "653.9K", query: "cute aesthetic wallpaper pastel",   thumb: pexThumb(1545590)  },
+  { id: "4k",             label: "4k Wallpaper",        count: "84.5K",  query: "4k ultra hd wallpaper",            thumb: pexThumb(1252869)  },
+  { id: "beautiful",      label: "Beautiful",           count: "1M",     query: "beautiful scenery landscape",       thumb: pexThumb(1287145)  },
+  { id: "abstract",       label: "Background Abstract", count: "630.5K", query: "abstract art colorful digital",     thumb: pexThumb(2110951)  },
+  { id: "background",     label: "Background Image",    count: "596.6K", query: "background image wallpaper hd",     thumb: pexThumb(1103970)  },
+  { id: "wall",           label: "Wall",                count: "225.3K", query: "wall texture stone brick",          thumb: pexThumb(1591056)  },
+  { id: "blur",           label: "Blur",                count: "134.2K", query: "blur bokeh photography lights",     thumb: pexThumb(1261731)  },
+  { id: "texture",        label: "Texture",             count: "411.3K", query: "texture pattern surface material",  thumb: pexThumb(1939485)  },
+  { id: "dark",           label: "Background Black",    count: "992.5K", query: "dark black background minimal",     thumb: pexThumb(1038628)  },
+  { id: "design",         label: "Design",              count: "675.8K", query: "graphic design creative background", thumb: pexThumb(196644)   },
+  { id: "space",          label: "Space",               count: "312.8K", query: "space galaxy cosmos stars nebula",  thumb: pexThumb(956981)   },
+  { id: "cars",           label: "Car",                 count: "563.2K", query: "cars automotive sports car",        thumb: pexThumb(170811)   },
+  { id: "mountains",      label: "Mountains",           count: "428.7K", query: "mountains peak landscape scenic",   thumb: pexThumb(417173)   },
+  { id: "ocean",          label: "Ocean",               count: "596.6K", query: "ocean sea beach waves",             thumb: pexThumb(1001682)  },
+  { id: "city",           label: "City",                count: "675.8K", query: "city skyline urban night",          thumb: pexThumb(466685)   },
+  { id: "anime",          label: "Anime",               count: "258.3K", query: "anime digital art illustration",    thumb: pexThumb(2510428)  },
+  { id: "animals",        label: "Animals",             count: "892.3K", query: "animals wildlife nature",           thumb: pexThumb(145939)   },
 ];
+
+const CATEGORY_QUERY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.query]));
 
 const SOURCE_OPTIONS: { value: SourceFilter; label: string; icon: string }[] = [
   { value: "all",       label: "All Sources", icon: "✦" },
@@ -64,24 +88,29 @@ const SOURCE_OPTIONS: { value: SourceFilter; label: string; icon: string }[] = [
   { value: "openverse", label: "Commons",     icon: "🔵" },
 ];
 
-const ORIENTATION_OPTIONS: { value: OrientationFilter; label: string; icon: string }[] = [
-  { value: "landscape", label: "Desktop", icon: "🖥️" },
-  { value: "portrait",  label: "Mobile",  icon: "📱" },
-  { value: "all",       label: "All",     icon: "⊞" },
-];
+
 
 export default function WallpapersClient({ initialPhotos, initialHasMore }: Props) {
   const [photos, setPhotos] = useState<WallpaperPhoto[]>(initialPhotos);
-  const [query, setQuery] = useState("wallpaper HD desktop");
-  const [activeCategory, setActiveCategory] = useState("wallpaper");
+  const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("");
   const [source, setSource] = useState<SourceFilter>("all");
-  const [orientation, setOrientation] = useState<OrientationFilter>("landscape");
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [selectedPhoto, setSelectedPhoto] = useState<WallpaperPhoto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState("");
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filters, setFilters] = useState<WallpaperFilters>({
+    orientation: "landscape",
+    size: "all",
+    color: "all",
+    color2: "all",
+  });
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
 
   const pagesRef    = useRef<Record<string, number>>(makePages(1));
   const hasMoreRef  = useRef<Record<string, boolean>>(makeHasMore(initialHasMore));
@@ -93,12 +122,21 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
     hasMore: initialHasMore,
     loadingMore: false,
     loading: false,
-    query: "wallpaper HD desktop",
+    query: "",
     source: "all" as SourceFilter,
     orientation: "landscape" as OrientationFilter,
+    color: "all",
+    color2: "all",
+    size: "all",
   });
   useEffect(() => {
-    metaRef.current = { hasMore, loadingMore, loading, query, source, orientation };
+    metaRef.current = {
+      hasMore, loadingMore, loading, query, source,
+      orientation: filters.orientation,
+      color: filters.color,
+      color2: filters.color2,
+      size: filters.size,
+    };
   });
 
   // ── Core fetch ─────────────────────────────────────────────────────────────
@@ -120,7 +158,11 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
     else { setLoading(true); setError(null); }
 
     try {
-      const params = new URLSearchParams({ query: q, per_page: "80", source: src, orientation: orient });
+      const m = metaRef.current;
+      const params = new URLSearchParams({
+        query: q, per_page: "80", source: src, orientation: orient,
+        color: m.color, color2: m.color2, size: m.size,
+      });
       ALL_SOURCES.forEach((s) => params.set(`${s}Page`, String(pages[s] ?? 0)));
 
       const res = await fetch(`/api/wallpapers?${params}`, { signal });
@@ -169,7 +211,7 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
     }
 
     metaRef.current.loadingMore = true;
-    fetchWallpapers(m.query, pages, true, m.source, m.orientation);
+    fetchWallpapers(m.query, pages, true, m.source, m.orientation as OrientationFilter);
   }, [fetchWallpapers]);
 
   // ── Check sentinel and load if visible ────────────────────────────────────
@@ -229,10 +271,18 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
     setPhotos([]);
     setHasMore(true);
     setLoadingMore(false);
-    metaRef.current = { ...metaRef.current, hasMore: true, loadingMore: false, loading: false, query, source, orientation };
+    metaRef.current = {
+      ...metaRef.current,
+      hasMore: true, loadingMore: false, loading: false,
+      query, source,
+      orientation: filters.orientation,
+      color: filters.color,
+      color2: filters.color2,
+      size: filters.size,
+    };
 
-    fetchWallpapers(query, makePages(1), false, source, orientation);
-  }, [query, source, orientation, fetchWallpapers]);
+    fetchWallpapers(query, makePages(1), false, source, filters.orientation);
+  }, [query, source, filters, fetchWallpapers]);
 
   // ── Stable photo list ──────────────────────────────────────────────────────
 
@@ -242,7 +292,7 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
 
   const handleCategoryClick = useCallback((categoryId: string) => {
     setActiveCategory(categoryId);
-    setQuery(QUERY_MAP[categoryId] ?? categoryId);
+    setQuery(CATEGORY_QUERY_MAP[categoryId] ?? categoryId);
     setSearchInput("");
   }, []);
 
@@ -256,96 +306,186 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
 
   const handleSearchClear = () => {
     setSearchInput("");
-    handleCategoryClick("wallpaper");
+    setActiveCategory("");
+    setQuery("");
   };
 
   const handleRetry = () => {
     pagesRef.current   = makePages(1);
     hasMoreRef.current = makeHasMore(true);
     seenIdsRef.current = new Set();
-    fetchWallpapers(query, makePages(1), false, source, orientation);
+    fetchWallpapers(query, makePages(1), false, source, filters.orientation);
   };
 
+  const updateScrollButtons = useCallback(() => {
+    const el = categoryScrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+  }, []);
+
+  const scrollCategories = useCallback((dir: "left" | "right") => {
+    const el = categoryScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir === "right" ? 200 : -200, behavior: "smooth" });
+  }, []);
+
+  useEffect(() => {
+    updateScrollButtons();
+    const el = categoryScrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(updateScrollButtons);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateScrollButtons]);
+
   return (
-    <div className="min-h-screen bg-[#f0eeff] dark:bg-navy transition-colors duration-300">
+    <div className="min-h-screen bg-white dark:bg-navy transition-colors duration-300">
       <Navbar
         searchInput={searchInput}
         onSearchChange={setSearchInput}
         onSearchSubmit={handleSearchSubmit}
         onSearchClear={handleSearchClear}
+        searchPlaceholder="Search for free photos..."
       />
 
+      {/* ── Content shifts right when filter panel is open ───────────────── */}
+      <div
+        className="transition-[margin-left] duration-300 ease-in-out"
+        style={{ marginLeft: filterOpen ? 280 : 0 }}
+      >
+
       {/* ── Sticky filter bar ─────────────────────────────────────────────── */}
-      <div className="sticky top-16 z-30 bg-[#f0eeff]/90 dark:bg-navy/90 backdrop-blur-md border-b border-indigo-100 dark:border-white/5 shadow-sm shadow-indigo-100/40 dark:shadow-none">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
-          <div className="flex items-center gap-3">
-            {/* Dropdowns — left-pinned, always visible */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <DropdownSelect
-                options={SOURCE_OPTIONS}
-                value={source}
-                onChange={setSource}
-                label="Source"
-              />
-              <DropdownSelect
-                options={ORIENTATION_OPTIONS}
-                value={orientation}
-                onChange={setOrientation}
-                label="Type"
-              />
-            </div>
+      <div className="sticky top-[60px] z-30 bg-white/95 dark:bg-navy/95 backdrop-blur-sm border-b border-gray-100 dark:border-white/5">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2 h-12">
+            {/* Filter button */}
+            {(() => {
+              const activeCount = [
+                filters.orientation !== "all" ? 1 : 0,
+                filters.size !== "all" ? 1 : 0,
+                (filters.color !== "all" || filters.color2 !== "all") ? 1 : 0,
+              ].reduce((a, b) => a + b, 0);
+              return (
+                <button
+                  onClick={() => setFilterOpen((v) => !v)}
+                  className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium border transition-all ${
+                    activeCount > 0
+                      ? "bg-primary text-white border-primary"
+                      : "bg-white dark:bg-white/5 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20 hover:bg-gray-50 dark:hover:bg-white/10"
+                  }`}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                  </svg>
+                  <span className="hidden sm:inline">Filters</span>
+                  {activeCount > 0 && (
+                    <span className="w-4 h-4 rounded-full bg-white/30 text-white text-[10px] font-bold flex items-center justify-center">
+                      {activeCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })()}
 
-            <div className="w-px h-5 bg-indigo-200 dark:bg-white/10 flex-shrink-0" />
+            {/* Source dropdown */}
+            <DropdownSelect options={SOURCE_OPTIONS} value={source} onChange={setSource} label="Source" />
 
-            {/* Category pills — horizontal scroll */}
-            <div className="flex gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0">
-              {CATEGORIES.map(({ id, label, icon }) => {
-                const active = activeCategory === id;
-                return (
-                  <button
-                    key={id}
-                    onClick={() => handleCategoryClick(id)}
-                    className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
-                      active
-                        ? "bg-primary text-white shadow-sm shadow-primary/30"
-                        : "bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/10 border border-indigo-100 dark:border-white/10"
-                    }`}
-                  >
-                    <span className="text-base leading-none">{icon}</span>
-                    {label}
-                  </button>
-                );
-              })}
+            <div className="w-px h-4 bg-gray-200 dark:bg-white/10 flex-shrink-0" />
+
+            {/* Category pills */}
+            <div className="relative flex items-center flex-1 min-w-0">
+              <div className={`absolute left-0 top-0 bottom-0 w-8 z-10 pointer-events-none bg-gradient-to-r from-white dark:from-navy to-transparent transition-opacity ${canScrollLeft ? "opacity-100" : "opacity-0"}`} />
+              <button
+                onClick={() => scrollCategories("left")}
+                aria-label="Scroll left"
+                className={`flex-shrink-0 z-20 mr-1 w-7 h-7 flex items-center justify-center rounded-full border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-500 dark:text-gray-400 hover:border-gray-300 transition-all ${canScrollLeft ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+
+              <div ref={categoryScrollRef} onScroll={updateScrollButtons} className="flex gap-2 overflow-x-auto no-scrollbar flex-1 min-w-0 py-1">
+                {CATEGORIES.map(({ id, label, count, thumb }) => {
+                  const active = activeCategory === id;
+                  const grad = CATEGORY_GRADIENTS[id] ?? "from-gray-400 to-gray-500";
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => handleCategoryClick(id)}
+                      className={`flex-shrink-0 flex items-center gap-2 pl-1 pr-3 h-9 rounded-full border text-sm transition-all whitespace-nowrap ${
+                        active
+                          ? "border-gray-900 dark:border-white bg-gray-900 dark:bg-white shadow-sm"
+                          : "border-gray-200 dark:border-white/15 bg-white dark:bg-white/5 hover:border-gray-400 dark:hover:border-white/30 hover:shadow-sm"
+                      }`}
+                    >
+                      <div className={`w-7 h-7 rounded-full flex-shrink-0 overflow-hidden bg-gradient-to-br ${grad}`}>
+                        <img
+                          src={thumb}
+                          alt=""
+                          className="w-full h-full object-cover"
+                          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                        />
+                      </div>
+                      <span className={`font-medium ${active ? "text-white dark:text-gray-900" : "text-gray-700 dark:text-gray-200"}`}>
+                        {label}
+                      </span>
+                      <span className={`text-xs ${active ? "text-white/60 dark:text-gray-900/60" : "text-gray-400 dark:text-gray-500"}`}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className={`absolute right-0 top-0 bottom-0 w-8 z-10 pointer-events-none bg-gradient-to-l from-white dark:from-navy to-transparent transition-opacity ${canScrollRight ? "opacity-100" : "opacity-0"}`} />
+              <button
+                onClick={() => scrollCategories("right")}
+                aria-label="Scroll right"
+                className={`flex-shrink-0 z-20 ml-1 w-7 h-7 flex items-center justify-center rounded-full border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-500 dark:text-gray-400 hover:border-gray-300 transition-all ${canScrollRight ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ── Main content ──────────────────────────────────────────────────── */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="mb-6 flex items-center justify-between flex-wrap gap-3"
-        >
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-            <span className="bg-gradient-to-r from-primary via-violet-400 to-secondary bg-clip-text text-transparent">
-              Discover Wallpapers
-            </span>
+      {/* ── Hero — shown only on default browse (no search, no category) ── */}
+      {!activeCategory && !query && (
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+            <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-3 tracking-tight leading-tight">
+              Stunning Free Wallpapers
+            </h1>
+            <p className="text-gray-400 dark:text-gray-400 text-lg max-w-2xl leading-relaxed">
+              Millions of high-resolution wallpapers from Pexels, Unsplash, Wallhaven &amp; more — free to download.
+            </p>
+          </motion.div>
+        </div>
+      )}
+
+      {/* ── Search label ─────────────────────────────────────────────────── */}
+      {(activeCategory || query) && (
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 flex items-center gap-3">
+          <h1 className="text-xl font-semibold text-gray-800 dark:text-white">
+            {activeCategory
+              ? `Free ${CATEGORIES.find((c) => c.id === activeCategory)?.label ?? activeCategory} Photos`
+              : `Free "${query}" Photos`}
           </h1>
+          {activeCategory === "" && query && (
+            <button onClick={() => { setActiveCategory(""); setQuery(""); setSearchInput(""); }} className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+              ✕ clear
+            </button>
+          )}
+        </div>
+      )}
 
-          <div className="flex flex-wrap gap-2 items-center">
-            {activeCategory === "" && (
-              <FilterPill label={`"${query}"`} onRemove={() => handleCategoryClick("wallpaper")} />
-            )}
-            {stablePhotos.length > 0 && !loading && (
-              <span className="text-slate-400 text-xs">
-                {stablePhotos.length.toLocaleString()} loaded
-              </span>
-            )}
-          </div>
-        </motion.div>
-
+      {/* ── Main grid ────────────────────────────────────────────────────── */}
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <AnimatePresence mode="wait">
           {loading ? (
             <motion.div key="skeleton" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -355,13 +495,13 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
             <motion.div key="error" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-24">
               <p className="text-5xl mb-4">😕</p>
               <p className="text-red-400 text-xl font-semibold mb-2">{error}</p>
-              <button onClick={handleRetry} className="mt-4 px-6 py-2 rounded-full bg-primary text-white font-medium hover:bg-primary-hover transition-colors">
+              <button onClick={handleRetry} className="mt-4 px-5 py-2 rounded-md bg-primary text-white font-medium hover:bg-primary-hover transition-colors">
                 Try Again
               </button>
             </motion.div>
           ) : (
             <motion.div
-              key={`grid-${query}-${source}-${orientation}`}
+              key={`grid-${query}-${source}-${filters.orientation}-${filters.color}-${filters.size}`}
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}
             >
               <WallpaperGrid photos={stablePhotos} onPhotoClick={setSelectedPhoto} />
@@ -370,13 +510,11 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
                 {loadingMore && (
                   <div className="flex flex-col items-center gap-3">
                     <LoadingRing />
-                    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">
-                      Loading more wallpapers…
-                    </p>
+                    <p className="text-gray-400 text-sm">Loading more photos…</p>
                   </div>
                 )}
                 {!hasMore && stablePhotos.length > 0 && (
-                  <p className="text-slate-400 text-sm">You&apos;ve seen all wallpapers ✨</p>
+                  <p className="text-gray-400 text-sm">You&apos;ve seen all photos</p>
                 )}
               </div>
             </motion.div>
@@ -385,24 +523,39 @@ export default function WallpapersClient({ initialPhotos, initialHasMore }: Prop
       </div>
 
       {/* ── Footer ───────────────────────────────────────────────────────── */}
-      <footer className="border-t border-indigo-100 dark:border-white/5">
+      <footer className="border-t border-gray-100 dark:border-white/5 mt-4">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span className="text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">WallVerse</span>
-          <p className="text-slate-400 text-sm">
-            Photos by{" "}
-            <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Pexels</a>
+          <span className="text-base font-bold text-gray-800 dark:text-white">WallVerse</span>
+          <p className="text-gray-400 text-sm">
+            Photos from{" "}
+            <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer" className="hover:underline text-gray-600 dark:text-gray-300">Pexels</a>
             {", "}
-            <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="text-secondary hover:underline">Unsplash</a>
+            <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="hover:underline text-gray-600 dark:text-gray-300">Unsplash</a>
             {", "}
-            <a href="https://wallhaven.cc" target="_blank" rel="noopener noreferrer" className="text-orange-400 hover:underline">Wallhaven</a>
+            <a href="https://wallhaven.cc" target="_blank" rel="noopener noreferrer" className="hover:underline text-gray-600 dark:text-gray-300">Wallhaven</a>
             {" & "}
-            <a href="https://openverse.org" target="_blank" rel="noopener noreferrer" className="text-teal-500 hover:underline">Openverse</a>
+            <a href="https://openverse.org" target="_blank" rel="noopener noreferrer" className="hover:underline text-gray-600 dark:text-gray-300">Openverse</a>
           </p>
         </div>
       </footer>
 
+      </div>{/* end content shift wrapper */}
+
+      <WallpaperFilterPanel
+        open={filterOpen}
+        filters={filters}
+        onChange={setFilters}
+        onClose={() => setFilterOpen(false)}
+      />
+
       <AnimatePresence>
-        {selectedPhoto && <WallpaperModal photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />}
+        {selectedPhoto && (
+          <WallpaperModal
+            photo={selectedPhoto}
+            onClose={() => setSelectedPhoto(null)}
+            onOpen={(p) => setSelectedPhoto(p)}
+          />
+        )}
       </AnimatePresence>
     </div>
   );
@@ -437,7 +590,7 @@ function DropdownSelect<T extends string>({
     <div ref={containerRef} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-white/5 border border-indigo-100 dark:border-white/10 text-slate-700 dark:text-slate-300 text-sm font-medium hover:border-primary/40 hover:bg-indigo-50 dark:hover:bg-white/10 transition-all whitespace-nowrap"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 text-sm font-medium hover:border-gray-300 dark:hover:border-white/20 hover:bg-gray-50 dark:hover:bg-white/10 transition-all whitespace-nowrap"
       >
         <span className="text-base leading-none">{current?.icon}</span>
         <span className="hidden sm:inline">{current?.label ?? label}</span>
@@ -451,7 +604,7 @@ function DropdownSelect<T extends string>({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.15 }}
-            className="absolute top-full mt-2 right-0 z-50 bg-white dark:bg-card border border-indigo-100 dark:border-white/10 rounded-2xl shadow-xl shadow-indigo-200/40 dark:shadow-black/40 p-1.5 min-w-[150px]"
+            className="absolute top-full mt-2 right-0 z-50 bg-white dark:bg-card border border-gray-100 dark:border-white/10 rounded-xl shadow-xl shadow-gray-200/60 dark:shadow-black/40 p-1 min-w-[150px]"
           >
             {options.map((opt) => {
               const active = value === opt.value;
@@ -459,10 +612,10 @@ function DropdownSelect<T extends string>({
                 <button
                   key={opt.value}
                   onClick={() => { onChange(opt.value); setOpen(false); }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-left transition-colors ${
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left transition-colors ${
                     active
                       ? "bg-primary/10 text-primary font-semibold"
-                      : "text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5"
+                      : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5"
                   }`}
                 >
                   <span className="text-base leading-none">{opt.icon}</span>
@@ -492,7 +645,7 @@ function FilterPill({ label, onRemove }: { label: string; onRemove: () => void }
 function LoadingRing() {
   return (
     <div className="relative w-10 h-10">
-      <div className="absolute inset-0 rounded-full border-2 border-indigo-100 dark:border-white/10" />
+      <div className="absolute inset-0 rounded-full border-2 border-gray-100 dark:border-white/10" />
       <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-primary animate-spin" />
     </div>
   );

@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 import {
   VideoItem, VideoFile, VideoResponse,
-  VideoSource, VideoSourceFilter, VideoOrientationFilter,
+  VideoSource, VideoSourceFilter, VideoOrientationFilter, VideoResolutionFilter,
 } from "@/types/video";
 
 // ─── Raw API shapes ───────────────────────────────────────────────────────────
@@ -98,13 +98,35 @@ const EMPTY = { videos: [] as VideoItem[], total: 0, hasMore: false } as const;
 
 async function _fetchPexelsVideos(
   query: string, page: number, perPage: number, orientation: VideoOrientationFilter,
+  minDuration?: number, maxDuration?: number,
 ) {
   const key = process.env.PEXELS_API_KEY;
   if (!key) return EMPTY;
-  const orientParam = orientation !== "all" ? `&orientation=${orientation}` : "";
+  const p = new URLSearchParams({ query, page: page.toString(), per_page: perPage.toString() });
+  if (orientation && orientation !== "all") p.set("orientation", orientation);
+  if (minDuration && minDuration > 0) p.set("min_duration", minDuration.toString());
+  if (maxDuration && maxDuration < 300) p.set("max_duration", maxDuration.toString());
   const res = await fetch(
-    `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&page=${page}&per_page=${perPage}${orientParam}`,
-    { headers: { Authorization: key }, next: { revalidate: 3600 } },
+    `https://api.pexels.com/videos/search?${p}`,
+    { headers: { Authorization: key }, cache: "no-store" },
+  );
+  if (!res.ok) return EMPTY;
+  const data = await res.json();
+  const total = (data.total_results as number) || 0;
+  return {
+    videos: (data.videos as PexelsVideo[]).map(normalizePexelsVideo),
+    total,
+    hasMore: !!data.next_page,   // trust Pexels pagination directly
+  };
+}
+
+async function _fetchPexelsPopularVideos(page: number, perPage: number) {
+  const key = process.env.PEXELS_API_KEY;
+  if (!key) return EMPTY;
+  const p = new URLSearchParams({ page: page.toString(), per_page: perPage.toString() });
+  const res = await fetch(
+    `https://api.pexels.com/videos/popular?${p}`,
+    { headers: { Authorization: key }, cache: "no-store" },
   );
   if (!res.ok) return EMPTY;
   const data = await res.json();
@@ -119,20 +141,21 @@ async function _fetchPixabayVideos(
   query: string, page: number, perPage: number, orientation: VideoOrientationFilter,
 ) {
   const key = process.env.PIXABAY_API_KEY;
-  if (!key) return EMPTY;    // graceful skip if no key configured
+  if (!key) return EMPTY;
 
   const params = new URLSearchParams({
-    key, q: query,
+    key,
     page: page.toString(),
     per_page: perPage.toString(),
     video_type: "film",
     safesearch: "true",
     order: "popular",
   });
+  if (query) params.set("q", query);
   if (orientation === "landscape") params.set("min_width", "1280");
   if (orientation === "portrait")  params.set("min_height", "1280");
 
-  const res = await fetch(`https://pixabay.com/api/videos/?${params}`, { next: { revalidate: 3600 } });
+  const res = await fetch(`https://pixabay.com/api/videos/?${params}`, { cache: "no-store" });
   if (!res.ok) return EMPTY;
   const data = await res.json();
   const hits = (data.hits as PixabayVideoHit[]) || [];
@@ -154,19 +177,29 @@ export async function getVideos(params: {
   perPage?: number;
   source: VideoSourceFilter;
   orientation: VideoOrientationFilter;
+  minDuration?: number;
+  maxDuration?: number;
+  resolution?: VideoResolutionFilter;
 }): Promise<VideoResponse> {
   const { query, source, orientation } = params;
   const perPage     = params.perPage ?? 80;
   const pexelsPage  = params.pexelsPage  ?? params.page ?? 1;
   const pixabayPage = params.pixabayPage ?? params.page ?? 1;
+  const minDuration = params.minDuration && params.minDuration > 0   ? params.minDuration : undefined;
+  const maxDuration = params.maxDuration && params.maxDuration < 300 ? params.maxDuration : undefined;
+  const resolution  = params.resolution && params.resolution !== "all" ? params.resolution : undefined;
 
   const skip = Promise.resolve(EMPTY);
   const hmp: Partial<Record<VideoSource, boolean>> = { pexels: false, pixabay: false };
   let videos: VideoItem[] = [];
   let totalResults = 0;
 
+  const popular = !query.trim();
+
   if (source === "pexels") {
-    const r = await _fetchPexelsVideos(query, pexelsPage, perPage, orientation);
+    const r = popular
+      ? await _fetchPexelsPopularVideos(pexelsPage, perPage)
+      : await _fetchPexelsVideos(query, pexelsPage, perPage, orientation, minDuration, maxDuration);
     videos = r.videos; totalResults = r.total; hmp.pexels = r.hasMore;
 
   } else if (source === "pixabay") {
@@ -175,7 +208,9 @@ export async function getVideos(params: {
 
   } else {
     const [pR, pbR] = await Promise.allSettled([
-      pexelsPage  > 0 ? _fetchPexelsVideos(query, pexelsPage, perPage, orientation)  : skip,
+      pexelsPage  > 0
+        ? (popular ? _fetchPexelsPopularVideos(pexelsPage, perPage) : _fetchPexelsVideos(query, pexelsPage, perPage, orientation, minDuration, maxDuration))
+        : skip,
       pixabayPage > 0 ? _fetchPixabayVideos(query, pixabayPage, perPage, orientation) : skip,
     ]);
     const pr  = pR.status  === "fulfilled" ? pR.value  : EMPTY;
@@ -184,6 +219,15 @@ export async function getVideos(params: {
     totalResults = pr.total + pbr.total;
     hmp.pexels  = pexelsPage  > 0 ? pr.hasMore  : false;
     hmp.pixabay = pixabayPage > 0 ? pbr.hasMore : false;
+  }
+
+  // Client-side resolution filter (Pexels doesn't support this as a param)
+  if (resolution) {
+    videos = videos.filter((v) =>
+      v.videoFiles.some((f) =>
+        resolution === "4k" ? f.quality === "uhd" : f.quality === "uhd" || f.quality === "hd",
+      ),
+    );
   }
 
   return {
@@ -197,7 +241,7 @@ export async function getVideos(params: {
 // ─── SSR cache ────────────────────────────────────────────────────────────────
 
 export const getCachedInitialVideos = unstable_cache(
-  () => getVideos({ query: "nature cinematic beautiful", page: 1, perPage: 80, source: "all", orientation: "landscape" }),
+  () => getVideos({ query: "", page: 1, perPage: 80, source: "all", orientation: "all" }),
   ["initial-videos"],
-  { revalidate: 3600 },
+  { revalidate: 1800 },
 );

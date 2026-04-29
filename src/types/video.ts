@@ -1,6 +1,7 @@
 export type VideoSource = "pexels" | "pixabay";
 export type VideoSourceFilter = "all" | VideoSource;
-export type VideoOrientationFilter = "landscape" | "portrait" | "all";
+export type VideoOrientationFilter = "landscape" | "portrait" | "square" | "all";
+export type VideoResolutionFilter = "all" | "hd" | "4k";
 
 export interface VideoFile {
   quality: "uhd" | "hd" | "sd";

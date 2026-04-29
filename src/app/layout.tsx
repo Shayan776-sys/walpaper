@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
@@ -20,23 +21,19 @@ export const metadata: Metadata = {
   keywords: ["wallpapers", "HD wallpapers", "4K wallpapers", "nature", "cars", "anime"],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const cookieStore = await cookies();
+  const themeCookie = cookieStore.get("wallverse-theme")?.value;
+  const defaultTheme = themeCookie === "light" ? "light" : "dark";
+
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable} ${defaultTheme === "dark" ? "dark" : ""}`}
       suppressHydrationWarning
     >
-      <head>
-        {/* Prevent theme flash */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('wallverse-theme')||'dark';if(t==='dark')document.documentElement.classList.add('dark');}catch(e){}`,
-          }}
-        />
-      </head>
       <body className="min-h-screen antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider defaultTheme={defaultTheme}>{children}</ThemeProvider>
       </body>
     </html>
   );

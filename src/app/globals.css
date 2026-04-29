@@ -3,12 +3,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-navy: #0f172a;
-  --color-navy-light: #1a2744;
-  --color-card: #1e293b;
-  --color-card-hover: #263548;
-  --color-primary: #6366f1;
-  --color-primary-hover: #4f46e5;
+  --color-navy: #141414;
+  --color-navy-light: #1f1f1f;
+  --color-card: #1f1f1f;
+  --color-card-hover: #2a2a2a;
+  --color-primary: #05a081;
+  --color-primary-hover: #048a70;
   --color-secondary: #22c55e;
   --color-secondary-hover: #16a34a;
   --font-sans: var(--font-geist-sans);
@@ -17,63 +17,35 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #a5b4fc #ede9fe;
+  scrollbar-color: #d1d5db #f3f4f6;
 }
 
-*::-webkit-scrollbar {
-  width: 6px;
-}
+*::-webkit-scrollbar { width: 6px; }
+*::-webkit-scrollbar-track { background: #f3f4f6; border-radius: 3px; }
+*::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 3px; }
+*::-webkit-scrollbar-thumb:hover { background: #6b7280; }
 
-*::-webkit-scrollbar-track {
-  background: #ede9fe;
-  border-radius: 3px;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, #6366f1, #a78bfa);
-  border-radius: 3px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom, #4f46e5, #8b5cf6);
-}
-
-.dark * {
-  scrollbar-color: #8b5cf6 #1e293b;
-}
-
-.dark *::-webkit-scrollbar-track {
-  background: #1e293b;
-}
-
-.dark *::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, #6366f1, #8b5cf6);
-}
-
-.dark *::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom, #4f46e5, #7c3aed);
-}
+.dark * { scrollbar-color: #4b5563 #1f1f1f; }
+.dark *::-webkit-scrollbar-track { background: #1f1f1f; }
+.dark *::-webkit-scrollbar-thumb { background: #4b5563; }
+.dark *::-webkit-scrollbar-thumb:hover { background: #6b7280; }
 
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
-html {
-  scroll-behavior: smooth;
-}
+html { scroll-behavior: smooth; }
 
 body {
   font-family: var(--font-geist-sans), Arial, sans-serif;
-  background: #f0eeff;
-  color: #1e1b4b;
+  background: #ffffff;
+  color: #111111;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .dark body {
-  background: #0f172a;
-  color: #f8fafc;
+  background: #141414;
+  color: #f5f5f5;
 }

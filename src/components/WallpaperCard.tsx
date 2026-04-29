@@ -38,7 +38,7 @@ function WallpaperCard({ photo, onClick }: WallpaperCardProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
-      className="group relative overflow-hidden rounded-2xl cursor-pointer border border-slate-200/50 dark:border-white/5 shadow-md hover:shadow-xl hover:shadow-primary/10 transition-shadow duration-300"
+      className="group relative overflow-hidden rounded-sm cursor-pointer"
       onClick={() => onClick(photo)}
       style={{ backgroundColor: photo.avgColor }}
     >

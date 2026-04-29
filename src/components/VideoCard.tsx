@@ -94,7 +94,7 @@ function VideoCard({ video, onClick }: VideoCardProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
-      className="group relative overflow-hidden rounded-2xl cursor-pointer bg-black border border-slate-200/50 dark:border-white/5 shadow-md hover:shadow-xl hover:shadow-primary/10 transition-shadow duration-300"
+      className="group relative overflow-hidden rounded-sm cursor-pointer bg-black"
       style={{ aspectRatio: "16/9" }}
       onClick={() => onClick(video)}
       onMouseEnter={onMouseEnter}

@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 import {
   WallpaperPhoto, WallpaperResponse,
-  SourceFilter, OrientationFilter, WallpaperSource,
+  SourceFilter, OrientationFilter, SizeFilter, ColorFilter, WallpaperSource,
 } from "@/types/wallpaper";
 
 export const QUERY_MAP: Record<string, string> = {
@@ -133,30 +133,75 @@ const EMPTY = { photos: [] as WallpaperPhoto[], total: 0, hasMore: false } as co
 
 // ─── Source fetchers ──────────────────────────────────────────────────────────
 
-async function _fetchPexels(query: string, page: number, perPage: number, orientation: string) {
+async function _fetchPexelsCurated(page: number, perPage: number) {
   const apiKey = process.env.PEXELS_API_KEY;
   if (!apiKey) return EMPTY;
-  const orientParam = orientation !== "all" ? `&orientation=${orientation}` : "";
+  const p = new URLSearchParams({ page: page.toString(), per_page: perPage.toString() });
   const res = await fetch(
-    `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&page=${page}&per_page=${perPage}${orientParam}`,
-    { headers: { Authorization: apiKey }, next: { revalidate: 3600 } }
+    `https://api.pexels.com/v1/curated?${p}`,
+    { headers: { Authorization: apiKey }, cache: "no-store" }
   );
   if (!res.ok) return EMPTY;
   const data = await res.json();
+  const total = (data.total_results as number) || 0;
   return {
     photos: (data.photos as PexelsPhoto[]).map(normalizePexels),
-    total: data.total_results as number,
+    total,
     hasMore: !!data.next_page,
   };
 }
 
-async function _fetchUnsplash(query: string, page: number, perPage: number, orientation: string) {
+async function _fetchPexels(
+  query: string, page: number, perPage: number,
+  orientation: string, color?: string, size?: string,
+) {
+  const apiKey = process.env.PEXELS_API_KEY;
+  if (!apiKey) return EMPTY;
+  const p = new URLSearchParams({
+    query, page: page.toString(), per_page: perPage.toString(),
+  });
+  if (orientation && orientation !== "all") p.set("orientation", orientation);
+  if (color && color !== "all") p.set("color", color);
+  if (size && size !== "all") p.set("size", size);
+  const res = await fetch(
+    `https://api.pexels.com/v1/search?${p}`,
+    { headers: { Authorization: apiKey }, cache: "no-store" }
+  );
+  if (!res.ok) return EMPTY;
+  const data = await res.json();
+  const total = (data.total_results as number) || 0;
+  return {
+    photos: (data.photos as PexelsPhoto[]).map(normalizePexels),
+    total,
+    hasMore: !!data.next_page || (total > 0 && page * perPage < total),
+  };
+}
+
+// Unsplash color names differ from Pexels — map common ones
+const UNSPLASH_COLOR_MAP: Record<string, string> = {
+  red: "red", orange: "orange", yellow: "yellow", green: "green",
+  turquoise: "teal", blue: "blue", violet: "purple", pink: "magenta",
+  black: "black", gray: "black_and_white", white: "white",
+};
+
+async function _fetchUnsplash(
+  query: string, page: number, perPage: number,
+  orientation: string, color?: string,
+) {
   const accessKey = process.env.UNSPLASH_ACCESS_KEY;
   if (!accessKey) return EMPTY;
-  const orientParam = orientation !== "all" ? `&orientation=${orientation}` : "";
+  const p = new URLSearchParams({
+    query, page: page.toString(), per_page: perPage.toString(),
+  });
+  if (orientation && orientation !== "all") {
+    p.set("orientation", orientation === "square" ? "squarish" : orientation);
+  }
+  if (color && color !== "all" && UNSPLASH_COLOR_MAP[color]) {
+    p.set("color", UNSPLASH_COLOR_MAP[color]);
+  }
   const res = await fetch(
-    `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&page=${page}&per_page=${perPage}${orientParam}`,
-    { headers: { Authorization: `Client-ID ${accessKey}` }, next: { revalidate: 3600 } }
+    `https://api.unsplash.com/search/photos?${p}`,
+    { headers: { Authorization: `Client-ID ${accessKey}` }, cache: "no-store" }
   );
   if (!res.ok) return EMPTY;
   const data = await res.json();
@@ -167,7 +212,21 @@ async function _fetchUnsplash(query: string, page: number, perPage: number, orie
   };
 }
 
-async function _fetchWallhaven(query: string, page: number, orientation: string) {
+// Map Pexels-style color names to Wallhaven hex codes
+const WALLHAVEN_COLOR_MAP: Record<string, string> = {
+  red: "cc0000", orange: "ea4c00", yellow: "ffff00", green: "00cc00",
+  turquoise: "00aba9", blue: "0066cc", violet: "6600ff", pink: "ff00ff",
+  brown: "663300", black: "000000", gray: "999999", white: "ffffff",
+};
+
+const WALLHAVEN_SIZE_MAP: Record<string, string> = {
+  large: "2560x1440", medium: "1920x1080", small: "1280x720",
+};
+
+async function _fetchWallhaven(
+  query: string, page: number, orientation: string,
+  color?: string, size?: string, color2?: string,
+) {
   const apiKey = process.env.WALLHAVEN_API_KEY;
   const headers: Record<string, string> = {};
   if (apiKey) headers["X-API-Key"] = apiKey;
@@ -175,20 +234,32 @@ async function _fetchWallhaven(query: string, page: number, orientation: string)
   let ratios = "";
   if (orientation === "landscape") ratios = "16x9,16x10,21x9";
   else if (orientation === "portrait") ratios = "9x16,10x16";
+  else if (orientation === "square") ratios = "1x1";
 
   const params = new URLSearchParams({
     q: query,
     page: page.toString(),
-    purity: "100",   // SFW only
+    purity: "100",
     categories: "111",
     sorting: "relevance",
-    atleast: "1280x720",
+    atleast: (size && WALLHAVEN_SIZE_MAP[size]) || "1280x720",
   });
   if (ratios) params.set("ratios", ratios);
 
+  // Build comma-separated color list (Wallhaven supports up to 2 colors)
+  const wallhavenColors: string[] = [];
+  const resolveColor = (c: string) => {
+    if (WALLHAVEN_COLOR_MAP[c]) return WALLHAVEN_COLOR_MAP[c];
+    if (c.startsWith("#")) return c.replace("#", "");
+    return null;
+  };
+  if (color && color !== "all") { const h = resolveColor(color); if (h) wallhavenColors.push(h); }
+  if (color2 && color2 !== "all") { const h = resolveColor(color2); if (h) wallhavenColors.push(h); }
+  if (wallhavenColors.length > 0) params.set("colors", wallhavenColors.join(","));
+
   const res = await fetch(
     `https://wallhaven.cc/api/v1/search?${params}`,
-    { headers, next: { revalidate: 3600 } }
+    { headers, cache: "no-store" }
   );
   if (!res.ok) return EMPTY;
   const data = await res.json();
@@ -208,7 +279,9 @@ async function _fetchOpenverse(query: string, page: number, orientation: string)
     min_width: "1280",
     min_height: "720",
   });
-  if (orientation !== "all") params.set("orientation", orientation);
+  if (orientation && orientation !== "all" && orientation !== "square") {
+    params.set("orientation", orientation);
+  }
 
   const headers: Record<string, string> = { Accept: "application/json" };
   const token = process.env.OPENVERSE_ACCESS_TOKEN;
@@ -216,7 +289,7 @@ async function _fetchOpenverse(query: string, page: number, orientation: string)
 
   const res = await fetch(
     `https://api.openverse.engineering/v1/images/?${params}`,
-    { headers, next: { revalidate: 3600 } }
+    { headers, cache: "no-store" }
   );
   if (!res.ok) return EMPTY;
   const data = await res.json();
@@ -232,7 +305,7 @@ async function _fetchOpenverse(query: string, page: number, orientation: string)
 export async function getWallpapers(params: {
   rawQuery?: string;
   query?: string;
-  page?: number;          // legacy single-page (SSR / getCachedInitialWallpapers)
+  page?: number;
   pexelsPage?: number;
   unsplashPage?: number;
   wallhavenPage?: number;
@@ -240,14 +313,19 @@ export async function getWallpapers(params: {
   perPage: number;
   source: SourceFilter;
   orientation: OrientationFilter;
+  color?: ColorFilter;
+  color2?: ColorFilter;
+  size?: SizeFilter;
 }): Promise<WallpaperResponse> {
   const query = params.query ??
     (QUERY_MAP[params.rawQuery ?? "wallpaper"] ?? params.rawQuery ?? "wallpaper HD desktop");
   const { perPage, source, orientation } = params;
+  const color  = params.color  && params.color  !== "all" ? params.color  : undefined;
+  const color2 = params.color2 && params.color2 !== "all" ? params.color2 : undefined;
+  const size   = params.size   && params.size   !== "all" ? params.size   : undefined;
 
-  // Fall back to the legacy `page` for SSR calls that don't provide per-source pages
-  const pexelsPage   = params.pexelsPage   ?? params.page ?? 1;
-  const unsplashPage = params.unsplashPage ?? params.page ?? 1;
+  const pexelsPage    = params.pexelsPage    ?? params.page ?? 1;
+  const unsplashPage  = params.unsplashPage  ?? params.page ?? 1;
   const wallhavenPage = params.wallhavenPage ?? params.page ?? 1;
   const openversePage = params.openversePage ?? params.page ?? 1;
 
@@ -259,16 +337,20 @@ export async function getWallpapers(params: {
     pexels: false, unsplash: false, wallhaven: false, openverse: false,
   };
 
+  const popular = !query.trim();
+
   if (source === "pexels") {
-    const r = await _fetchPexels(query, pexelsPage, Math.min(perPage, 80), orientation);
+    const r = popular
+      ? await _fetchPexelsCurated(pexelsPage, Math.min(perPage, 80))
+      : await _fetchPexels(query, pexelsPage, Math.min(perPage, 80), orientation, color, size);
     photos = r.photos; totalResults = r.total; hmp.pexels = r.hasMore;
 
   } else if (source === "unsplash") {
-    const r = await _fetchUnsplash(query, unsplashPage, Math.min(perPage, 30), orientation);
+    const r = await _fetchUnsplash(query, unsplashPage, Math.min(perPage, 30), orientation, color);
     photos = r.photos; totalResults = r.total; hmp.unsplash = r.hasMore;
 
   } else if (source === "wallhaven") {
-    const r = await _fetchWallhaven(query, wallhavenPage, orientation);
+    const r = await _fetchWallhaven(query, wallhavenPage, orientation, color, size, color2);
     photos = r.photos; totalResults = r.total; hmp.wallhaven = r.hasMore;
 
   } else if (source === "openverse") {
@@ -276,11 +358,12 @@ export async function getWallpapers(params: {
     photos = r.photos; totalResults = r.total; hmp.openverse = r.hasMore;
 
   } else {
-    // "all" — page = 0 signals "skip this source (exhausted)"
     const [pR, uR, wR, oR] = await Promise.allSettled([
-      pexelsPage   > 0 ? _fetchPexels(query, pexelsPage, Math.min(perPage, 80), orientation) : skip,
-      unsplashPage > 0 ? _fetchUnsplash(query, unsplashPage, Math.min(perPage, 30), orientation) : skip,
-      wallhavenPage > 0 ? _fetchWallhaven(query, wallhavenPage, orientation) : skip,
+      pexelsPage   > 0
+        ? (popular ? _fetchPexelsCurated(pexelsPage, Math.min(perPage, 80)) : _fetchPexels(query, pexelsPage, Math.min(perPage, 80), orientation, color, size))
+        : skip,
+      unsplashPage > 0 ? _fetchUnsplash(query, unsplashPage, Math.min(perPage, 30), orientation, color) : skip,
+      wallhavenPage > 0 ? _fetchWallhaven(query, wallhavenPage, orientation, color, size, color2) : skip,
       openversePage > 0 ? _fetchOpenverse(query, openversePage, orientation) : skip,
     ]);
     const pr = pR.status === "fulfilled" ? pR.value : EMPTY;
@@ -308,7 +391,7 @@ export async function getWallpapers(params: {
 // ─── SSR cache ────────────────────────────────────────────────────────────────
 
 export const getCachedInitialWallpapers = unstable_cache(
-  () => getWallpapers({ query: "wallpaper HD desktop", page: 1, perPage: 80, source: "all", orientation: "landscape" }),
+  () => getWallpapers({ query: "", page: 1, perPage: 80, source: "all", orientation: "all" }),
   ["initial-wallpapers"],
   { revalidate: 3600 }
 );

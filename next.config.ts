@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
       // Flickr (Openverse partner) — live.staticflickr.com, farm*.staticflickr.com, etc.
       { protocol: "https", hostname: "*.staticflickr.com",    pathname: "/**" },
       { protocol: "https", hostname: "live.staticflickr.com", pathname: "/**" },
+      // Openverse API thumbnails
+      { protocol: "https", hostname: "api.openverse.org",     pathname: "/**" },
+      { protocol: "https", hostname: "api.openverse.engineering", pathname: "/**" },
       // Other common Openverse CDN sources
       { protocol: "https", hostname: "images.rawpixel.com",   pathname: "/**" },
       { protocol: "https", hostname: "burst.shopifycdn.com",  pathname: "/**" },

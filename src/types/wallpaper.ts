@@ -31,7 +31,13 @@ export interface WallpaperResponse {
 }
 
 export type SourceFilter = "all" | WallpaperSource;
-export type OrientationFilter = "all" | "landscape" | "portrait";
+export type OrientationFilter = "all" | "landscape" | "portrait" | "square";
+export type SizeFilter = "all" | "large" | "medium" | "small";
+export type ColorFilter =
+  | "all" | "red" | "orange" | "yellow" | "green"
+  | "turquoise" | "blue" | "violet" | "pink"
+  | "brown" | "black" | "gray" | "white"
+  | (string & {});
 
 export const SOURCE_LABELS: Record<WallpaperSource, string> = {
   pexels: "Vivid",

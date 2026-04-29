@@ -9,20 +9,34 @@ const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
   toggle: () => {},
 });
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+function setCookie(name: string, value: string, days = 365) {
+  const expires = new Date(Date.now() + days * 864e5).toUTCString();
+  document.cookie = `${name}=${value}; expires=${expires}; path=/; SameSite=Lax`;
+}
 
+export function ThemeProvider({
+  children,
+  defaultTheme = "dark",
+}: {
+  children: ReactNode;
+  defaultTheme?: Theme;
+}) {
+  const [theme, setTheme] = useState<Theme>(defaultTheme);
+
+  // On mount, reconcile with localStorage (cookie covers SSR, localStorage covers client persistence)
   useEffect(() => {
     const stored = localStorage.getItem("wallverse-theme") as Theme | null;
-    const initial = stored ?? "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
+    const resolved = stored ?? defaultTheme;
+    setTheme(resolved);
+    document.documentElement.classList.toggle("dark", resolved === "dark");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggle = () => {
     setTheme((prev) => {
       const next = prev === "dark" ? "light" : "dark";
       localStorage.setItem("wallverse-theme", next);
+      setCookie("wallverse-theme", next);
       document.documentElement.classList.toggle("dark", next === "dark");
       return next;
     });
